@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.17] - 2026-12-03
+
+### Fixed
+
+- Google Maps: `phone` and `phone_e164` were `None` on every place. Google now wraps the phone block
+  at record index 178 in one more list (`[[local, [[local, 1], [intl, 2]], None, digits, ...]]`).
+  The parser reads both shapes, and builds `phone_e164` from the international entry when the old
+  E.164 slot is absent.
+
+---
+
 ## [0.5.16] - 2026-10-28
 
 ### Changed

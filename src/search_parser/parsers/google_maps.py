@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
@@ -178,10 +179,30 @@ class GoogleMapsParser:
     @classmethod
     def _phone(cls, record: list[Any]) -> tuple[str | None, str | None]:
         value = cls._value_at(record, 178)
-        if not isinstance(value, list):
+        if not isinstance(value, list) or not value:
             return None, None
-        phone = value[0] if value and isinstance(value[0], str) else None
+        # Google now wraps the phone block in one more list: [[local, [[local, 1], [intl, 2]],
+        # None, digits, ...]]. The older shape was the block itself: [local, None, None, e164].
+        if isinstance(value[0], list):
+            value = value[0]
+            if not value:
+                return None, None
+        phone = value[0] if isinstance(value[0], str) else None
         e164 = value[3] if len(value) > 3 and isinstance(value[3], str) else None
+        if e164 is not None and not e164.startswith("+"):
+            e164 = None
+        if e164 is None and len(value) > 1 and isinstance(value[1], list):
+            for item in value[1]:
+                if (
+                    isinstance(item, list)
+                    and len(item) > 1
+                    and item[1] == 2
+                    and isinstance(item[0], str)
+                    and item[0].startswith("+")
+                ):
+                    digits = re.sub(r"\D", "", item[0])
+                    e164 = f"+{digits}" if digits else None
+                    break
         return phone, e164
 
     @classmethod

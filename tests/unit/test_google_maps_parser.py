@@ -66,6 +66,29 @@ class TestGoogleMapsParser:
         assert place.thumbnail is not None
         assert place.google_maps_url.endswith("query_place_id=ChIJNX5Q7LksDogRyP2RQqDa4uk")
 
+    def test_phone_in_wrapped_block(self) -> None:
+        record = _place_record()
+        record[178] = [
+            [
+                "030 42805000",
+                [["030 42805000", 1], ["+49 30 42805000", 2]],
+                None,
+                "03042805000",
+                None,
+                ["tel:03042805000", None, None, "x"],
+            ]
+        ]
+        place = self.parser.parse(_payload(record)).places[0]
+        assert place.phone == "030 42805000"
+        assert place.phone_e164 == "+493042805000"
+
+    def test_phone_wrapped_without_international_entry(self) -> None:
+        record = _place_record()
+        record[178] = [["030 42805000", [["030 42805000", 1]], None, "03042805000"]]
+        place = self.parser.parse(_payload(record)).places[0]
+        assert place.phone == "030 42805000"
+        assert place.phone_e164 is None
+
     def test_deduplicates_repeated_place_arrays(self) -> None:
         record = _place_record()
         results = self.parser.parse(_payload(record, record))
